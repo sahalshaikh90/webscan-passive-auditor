@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>webscan -- Security Intelligence Console</title>
+<style>
+:root {
+  --bg-void: #060709;
+  --bg-rail: #0b0d11;
+  --bg-panel: #101318;
+  --bg-card: #151921;
+  --bg-card-hover: #1b202b;
+  --bg-input: #090b0e;
+  --border: rgba(226, 232, 240, 0.10);
+  --border-strong: rgba(226, 232, 240, 0.20);
+  --white: #ffffff;
+  --silver: #d4dce6;
+  --silver-muted: #8a95a5;
+  --silver-dim: #5c6675;
+  --silver-grad: linear-gradient(135deg, #ffffff 0%, #cbd5e1 55%, #7c8798 100%);
+  --ok-bg: rgba(16, 185, 129, 0.14);
+  --ok-text: #6ee7b7;
+  --ok-border: rgba(16, 185, 129, 0.35);
+  --err-bg: rgba(239, 68, 68, 0.14);
+  --err-text: #fca5a5;
+  --err-border: rgba(239, 68, 68, 0.35);
+  --warn-bg: rgba(245, 158, 11, 0.14);
+  --warn-text: #fcd34d;
+  --warn-border: rgba(245, 158, 11, 0.35);
+  --sev-critical: #e11d48;
+  --sev-high: #ef4444;
+  --sev-medium: #d97706;
+  --sev-low: #0284c7;
+  --sev-info: #64748b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg-void);
+  color: var(--white);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ambient-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 12% 15%, rgba(203, 213, 225, 0.08), transparent 38%),
+    radial-gradient(circle at 88% 8%, rgba(255, 255, 255, 0.06), transparent 42%);
+}
+
+/* Dashboard Shell: Left Sidebar + Right Main Column */
+.dash-shell {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+  background: var(--bg-rail);
+  border-right: 1px solid var(--border);
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  text-decoration: none;
+  color: var(--white);
+}
+
+.brand-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--silver-grad);
+  color: var(--bg-void);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.16);
+}
+
+.brand-name {
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+
+.brand-tag {
+  font-size: 0.68rem;
+  color: var(--silver-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.nav-section-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--silver-dim);
+  padding: 0 10px 8px;
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.side-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: var(--silver-muted);
+  font-size: 0.86rem;
+  font-weight: 500;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+
+.side-nav a:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.side-nav a.active {
+  color: var(--bg-void);
+  background: var(--white);
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(255, 255, 255, 0.14);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 12px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.live-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--silver);
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 0 8px var(--white);
+  animation: pulseDot 2.2s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+/* Main Column */
+.main-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topbar {
+  height: 64px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(11, 13, 17, 0.85);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.topbar-title {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pill-chip {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--silver);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 5px 11px;
+  border-radius: 999px;
+}
+
+.content-wrap {
+  padding: 22px 24px 48px;
+  max-width: 1320px;
+  width: 100%;
+  animation: panelEnter 0.35s ease both;
+}
+
+@keyframes panelEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Top 4-Card KPI Row */
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 15px 16px;
+  transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+}
+
+.stat-card:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
+}
+
+.stat-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--silver-muted);
+  font-weight: 500;
+}
+
+.stat-num {
+  font-size: 1.55rem;
+  font-weight: 700;
+  margin-top: 8px;
+  background: var(--silver-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  letter-spacing: -0.02em;
+}
+
+.stat-foot {
+  font-size: 0.73rem;
+  color: var(--silver-dim);
+  margin-top: 4px;
+}
+
+/* Workspace Grid */
+.work-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 18px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.2s ease;
+}
+
+.card:hover {
+  border-color: rgba(226, 232, 240, 0.18);
+}
+
+.card .card {
+  background: var(--bg-panel);
+  margin-top: 16px;
+  box-shadow: none;
+}
+
+h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--white);
+}
+
+label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--silver);
+  margin-bottom: 7px;
+}
+
+input[type=url],
+input[type=text],
+input[type=email],
+textarea,
+select {
+  width: 100%;
+  padding: 10px 13px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  font-size: 0.88rem;
+  color: var(--white);
+  font-family: inherit;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+input::placeholder {
+  color: var(--silver-dim);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--white);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1);
+}
+
+button {
+  background: var(--white);
+  color: var(--bg-void);
+  border: 1px solid var(--white);
+  border-radius: 9px;
+  padding: 10px 18px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+}
+
+button:hover:not(:disabled) {
+  background: #e2e8f0;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(255, 255, 255, 0.14);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+button.secondary {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--white);
+  border: 1px solid var(--border-strong);
+}
+
+button.secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: var(--silver);
+  box-shadow: none;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.grow {
+  flex: 1 1 240px;
+}
+
+.hint {
+  font-size: 0.79rem;
+  color: var(--silver-muted);
+  margin: 8px 0 0;
+}
+
+/* Posture Bars on Right Card */
+.meter-row {
+  margin-top: 12px;
+}
+
+.meter-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--silver);
+  margin-bottom: 5px;
+}
+
+.meter-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--silver-grad);
+  transition: width 0.6s ease;
+}
+
+.error {
+  color: var(--err-text);
+  background: var(--err-bg);
+  border: 1px solid var(--err-border);
+  border-radius: 9px;
+  padding: 9px 13px;
+  font-size: 0.84rem;
+  margin-top: 12px;
+}
+
+.ok {
+  color: var(--ok-text);
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-border);
+  border-radius: 9px;
+  padding: 9px 13px;
+  font-size: 0.84rem;
+  margin-top: 12px;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--bg-panel);
+  margin-top: 12px;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.84rem;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+  color: var(--silver);
+}
+
+th:last-child,
+td:last-child {
+  border-right: 0;
+}
+
+tr:last-child td {
+  border-bottom: 0;
+}
+
+th {
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--white);
+  font-weight: 600;
+  font-size: 0.73rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+}
+
+.sev {
+  color: #ffffff;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.ev {
+  max-width: 240px;
+  overflow-wrap: anywhere;
+}
+
+details {
+  margin-top: 8px;
+}
+
+summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--white);
+  user-select: none;
+}
+
+pre {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px;
+  overflow-x: auto;
+  font-size: 0.78rem;
+  color: var(--silver);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 10px;
+}
+
+.status-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--silver);
+  border: 1px solid var(--border-strong);
+  display: inline-block;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.status-pill.completed {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+  border-color: var(--ok-border);
+}
+
+.status-pill.failed {
+  background: var(--err-bg);
+  color: var(--err-text);
+  border-color: var(--err-border);
+}
+
+.status-pill.pending,
+.status-pill.analyzing {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  border-color: var(--warn-border);
+}
+
+.report-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.report-actions a {
+  color: var(--white);
+  font-weight: 600;
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.report-actions a:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.hidden {
+  display: none;
+}
+
+@media (max-width: 1020px) {
+  .stats-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .work-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 780px) {
+  .dash-shell {
+    grid-template-columns: 1fr;
+  }
+  .sidebar {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+  .side-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .sidebar-footer {
+    display: none;
+  }
+  .stats-strip {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+<body>
+<div class="ambient-glow"></div>
+
+<div class="dash-shell">
+  <aside class="sidebar">
+    <a href="#" class="brand" data-view="scan">
+      <span class="brand-badge">W</span>
+      <div>
+        <div class="brand-name">webscan</div>
+        <div class="brand-tag">Security Console</div>
+      </div>
+    </a>
+
+    <div>
+      <div class="nav-section-label">Workspace</div>
+      <nav class="side-nav">
+        <a href="#" data-view="scan" class="navlink active">Scan Target</a>
+        <a href="#" data-view="history" class="navlink">Scan History</a>
+        <a href="#" data-view="authz" class="navlink">Authorization</a>
+        <a href="#" data-view="audit" class="navlink">Audit Log</a>
+        <a href="#" data-view="about" class="navlink">Architecture</a>
+      </nav>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="live-row">
+        <span class="pulse-dot"></span>
+        <span>Passive Mode Active</span>
+      </div>
+      <div class="hint" style="margin-top:4px">Pinned DNS & SSRF guard enabled</div>
+    </div>
+  </aside>
+
+  <div class="main-col">
+    <header class="topbar">
+      <h1 class="topbar-title" id="topbar-title">Scan Target</h1>
+      <div class="topbar-right">
+        <span class="pill-chip">11 Passive Rules</span>
+        <span class="pill-chip">Citation AI + Fallback</span>
+      </div>
+    </header>
+
+    <div class="content-wrap">
+      <div class="stats-strip">
+        <div class="stat-card">
+          <div class="stat-top"><span>Latest Findings</span><span>Rules</span></div>
+          <div class="stat-num" id="kpi-total">--</div>
+          <div class="stat-foot" id="kpi-breakdown">Run a scan to populate</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top"><span>Critical / High</span><span>Risk</span></div>
+          <div class="stat-num" id="kpi-high">--</div>
+          <div class="stat-foot">Priority remediation items</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top"><span>HTTP Status</span><span>Target</span></div>
+          <div class="stat-num" id="kpi-http">--</div>
+          <div class="stat-foot" id="kpi-latency">Waiting for response</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top"><span>Stored Scans</span><span>Database</span></div>
+          <div class="stat-num" id="kpi-scans">--</div>
+          <div class="stat-foot" id="kpi-ai-state">Checking health...</div>
+        </div>
+      </div>
+
+      <div id="view-scan" class="view">
+        <div class="work-grid">
+          <div>
+            <div class="card" style="margin-bottom:0">
+              <h3>Launch Passive Security Audit</h3>
+              <label for="url">Target URL (public http/https, ports 80/443)</label>
+              <div class="row">
+                <input class="grow" type="url" id="url" placeholder="https://example.com/" value="">
+                <button id="submit">Start Scan</button>
+              </div>
+              <div class="row" style="margin-top:14px;gap:22px">
+                <label style="display:flex;gap:8px;align-items:center;font-size:.84rem;font-weight:500;margin:0;cursor:pointer">
+                  <input type="checkbox" id="ai" checked> AI analysis
+                </label>
+                <label style="display:flex;gap:8px;align-items:center;font-size:.84rem;font-weight:500;margin:0;cursor:pointer">
+                  <input type="checkbox" id="fixture"> Fixture mode (loopback only)
+                </label>
+              </div>
+              <p class="hint">Requires verified ownership or attestation (Authorization tab) unless fixture mode is enabled. Runs one page fetch + robots.txt + security.txt.</p>
+              <div id="scan-msg"></div>
+            </div>
+
+            <div id="report" class="card hidden" style="margin-top:18px"></div>
+          </div>
+
+          <div class="card" style="margin-bottom:0">
+            <h3>Control Coverage</h3>
+            <p class="hint" style="margin-top:0">Passive inspection areas evaluated per scan:</p>
+
+            <div class="meter-row">
+              <div class="meter-head"><span>Security Headers & CSP</span><span>Core</span></div>
+              <div class="meter-track"><div class="meter-fill" style="width:92%"></div></div>
+            </div>
+            <div class="meter-row">
+              <div class="meter-head"><span>Cookie Flags & CORS</span><span>Core</span></div>
+              <div class="meter-track"><div class="meter-fill" style="width:84%"></div></div>
+            </div>
+            <div class="meter-row">
+              <div class="meter-head"><span>TLS, SRI & Mixed Content</span><span>Core</span></div>
+              <div class="meter-track"><div class="meter-fill" style="width:88%"></div></div>
+            </div>
+            <div class="meter-row">
+              <div class="meter-head"><span>robots.txt & security.txt</span><span>Exposure</span></div>
+              <div class="meter-track"><div class="meter-fill" style="width:76%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="view-history" class="view hidden">
+        <div class="card" style="margin-bottom:0">
+          <h3>Scan history</h3>
+          <div id="history-table"><p class="hint">Loading...</p></div>
+        </div>
+        <div id="hist-report" class="card hidden" style="margin-top:18px"></div>
+      </div>
+
+      <div id="view-authz" class="view hidden">
+        <div class="card">
+          <h3>1 | Issue a verification token</h3>
+          <label for="authz-url">Target URL</label>
+          <div class="row">
+            <input class="grow" id="authz-url" type="url" placeholder="https://example.com/">
+            <button id="issue-token" class="secondary">Issue token</button>
+          </div>
+          <div id="token-out"></div>
+        </div>
+        <div class="card">
+          <h3>2 | Verify ownership</h3>
+          <div class="row" style="margin-bottom:8px">
+            <select id="verify-method" style="flex:0 0 175px">
+              <option value="dns">DNS TXT</option>
+              <option value="well-known">well-known file</option>
+            </select>
+            <input class="grow" id="verify-token" type="text" placeholder="token from step 1">
+            <button id="verify">Verify</button>
+          </div>
+          <p class="hint">DNS TXT: publish <span class="mono" id="dns-hint">_webscan.<host> TXT "webscan-verify=<token>"</span>, then verify. well-known: serve the token file at the path shown after issuing.</p>
+          <div id="verify-out"></div>
+        </div>
+        <div class="card">
+          <h3>or | Explicit attestation</h3>
+          <div class="row" style="margin-bottom:10px">
+            <input class="grow" id="att-url" type="url" placeholder="https://example.com/">
+          </div>
+          <div class="row" style="margin-bottom:10px">
+            <input class="grow" id="att-name" type="text" placeholder="Attestator name">
+            <input class="grow" id="att-email" type="email" placeholder="operator@example.com">
+          </div>
+          <div class="row" style="margin-bottom:12px">
+            <input class="grow" id="att-scope" type="text" value="single-scan" placeholder="scope">
+            <input class="grow" id="att-reason" type="text" placeholder="reason (optional)">
+          </div>
+          <button id="attest">Record attestation</button>
+          <div id="att-out"></div>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <h3>Stored authorizations</h3>
+          <div id="authz-list"><p class="hint">Loading...</p></div>
+        </div>
+      </div>
+
+      <div id="view-audit" class="view hidden">
+        <div class="card" style="margin-bottom:0">
+          <h3>Audit log (most recent 100)</h3>
+          <div id="audit-table"><p class="hint">Loading...</p></div>
+        </div>
+      </div>
+
+      <div id="view-about" class="view hidden">
+        <div class="card" style="margin-bottom:0">
+          <h3>How this scanner works</h3>
+          <p style="font-size:.9rem;color:var(--silver)">Every scan is <b style="color:var(--white)">passive</b>: it fetches the page, robots.txt and security.txt once each, and inspects headers, cookies, TLS metadata and body markup. It never exploits, fuzzes or brute-forces.</p>
+          <p style="font-size:.9rem;color:var(--silver)">The fetch layer is <b style="color:var(--white)">SSRF-hardened</b>: URL policy (scheme/port/userinfo/IDN), alternative IPv4 encoding decoding, DNS resolved once with all A/AAAA records validated, connections pinned to validated IPs with Host/SNI preserved, and redirects followed only after full re-validation (max 5).</p>
+          <p style="font-size:.9rem;color:var(--silver)">Findings are <b style="color:var(--white)">deterministic</b>: fixed rules, fixed severities. AI analysis is optional and clearly labeled; every AI statement must cite verified evidence IDs or the section is replaced by deterministic fallback text.</p>
+          <div id="health"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+  return {"&":"&amp;","<":"&lt;",">":"&gt;","\x22":"&quot;","'":"&#39;"}[c];
+});
+const VIEW_TITLES = {
+  scan: "Scan Target",
+  history: "Scan History",
+  authz: "Authorization & Scope",
+  audit: "Audit Log",
+  about: "Architecture & Health"
+};
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  let body = null;
+  try { body = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    let msg = res.statusText;
+    if (body) {
+      if (typeof body.detail === "string") msg = body.detail;
+      else if (body.detail && typeof body.detail.message === "string") msg = body.detail.message;
+      else if (body.error) msg = body.error;
+      else msg = JSON.stringify(body);
+    }
+    throw new Error(msg || (res.status + " error"));
+  }
+  return body;
+}
+
+document.querySelectorAll(".navlink, .brand").forEach(function(a) {
+  a.addEventListener("click", function(e) {
+    e.preventDefault();
+    const v = a.dataset.view;
+    if (!v) return;
+    document.querySelectorAll(".navlink").forEach(function(n) {
+      n.classList.toggle("active", n.dataset.view === v);
+    });
+    document.querySelectorAll(".view").forEach(function(d) {
+      d.classList.add("hidden");
+    });
+    $("view-" + v).classList.remove("hidden");
+    $("topbar-title").textContent = VIEW_TITLES[v] || "webscan";
+    if (v === "history") loadHistory();
+    if (v === "audit") loadAudit();
+    if (v === "authz") loadAuthzList();
+  });
+});
+
+function updateKPIsFromReport(data) {
+  const counts = data.counts || {};
+  const total = (data.findings || []).length;
+  const critHigh = (counts.critical || 0) + (counts.high || 0);
+  const parts = [
+    (counts.critical || 0) + " crit",
+    (counts.high || 0) + " high",
+    (counts.medium || 0) + " med",
+    (counts.low || 0) + " low",
+    (counts.info || 0) + " info"
+  ].join(" | ");
+  $("kpi-total").textContent = String(total);
+  $("kpi-breakdown").textContent = parts;
+  $("kpi-high").textContent = String(critHigh);
+  $("kpi-http").textContent = data.page_status ? "HTTP " + data.page_status : "--";
+  $("kpi-latency").textContent = (data.duration_ms != null ? data.duration_ms : "--") + " ms response";
+}
+
+$("submit").addEventListener("click", async function() {
+  const url = $("url").value.trim();
+  const msg = $("scan-msg");
+  msg.innerHTML = "";
+  if (!url) {
+    msg.innerHTML = '<p class="error">Enter a target URL.</p>';
+    return;
+  }
+  $("submit").disabled = true;
+  $("submit").textContent = "Scanning...";
+  try {
+    const out = await api("/api/scan", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        url: url,
+        ai_analysis: $("ai").checked,
+        fixture_mode: $("fixture").checked
+      })
+    });
+    msg.innerHTML = '<p class="ok">Submitted -- scan id <span class="mono">' +
+      esc(out.scan_id) + "</span>. Polling...</p>";
+    pollReport(out.scan_id);
+  } catch (e) {
+    msg.innerHTML = '<p class="error">' + esc(e.message) + "</p>";
+  } finally {
+    $("submit").disabled = false;
+    $("submit").textContent = "Start Scan";
+  }
+});
+
+async function pollReport(scanId) {
+  const report = $("report");
+  for (let i = 0; i < 120; i++) {
+    let data = null;
+    try { data = await api("/api/scan/" + scanId); }
+    catch (e) {
+      report.classList.remove("hidden");
+      report.innerHTML = '<p class="error">' + esc(e.message) + "</p>";
+      return;
+    }
+    if (data.status && data.status !== "pending" && data.status !== "analyzing") {
+      report.classList.remove("hidden");
+      updateKPIsFromReport(data);
+      report.innerHTML = renderReport(scanId, data);
+      return;
+    }
+    await new Promise(function(r) { setTimeout(r, 1000); });
+  }
+  report.classList.remove("hidden");
+  report.innerHTML = '<p class="error">Timed out waiting for the scan.</p>';
+}
+
+const SEV = {
+  critical: "#e11d48",
+  high: "#ef4444",
+  medium: "#d97706",
+  low: "#0284c7",
+  info: "#475569"
+};
+
+function sevTag(s) {
+  return '<span class="sev" style="background:' + (SEV[s] || "#475569") + '">' + esc(s) + "</span>";
+}
+
+function renderReport(scanId, data) {
+  const counts = data.counts || {};
+  let rows = (data.findings || []).map(function(f) {
+    const evs = (f.evidence || []).map(function(e) {
+      return "<tr><td class='mono'>" + esc(e.id) + "</td><td>" + esc(e.source) +
+        "</td><td>" + esc(e.kind) + "</td><td class='mono'>" + esc(e.name) +
+        "</td><td class='mono ev'>" + esc(e.value) + "</td></tr>";
+    }).join("");
+    const ev = evs
+      ? "<details><summary>Evidence</summary><div class='table-wrap'><table><thead><tr><th>ID</th><th>Source</th><th>Kind</th><th>Name</th><th>Value</th></tr></thead><tbody>" +
+        evs + "</tbody></table></div></details>"
+      : "";
+    return "<tr><td class='mono'>" + esc(f.id) + "</td><td>" +
+      sevTag(f.severity) + "</td><td class='mono'>" + esc(f.rule_id) +
+      "</td><td><b style='color:var(--white)'>" + esc(f.rule_name) + "</b><br><span class='hint'>" +
+      esc(f.category) + "</span><br>" + esc(f.description) + ev +
+      "</td><td>" + esc(f.remediation) + "</td></tr>";
+  }).join("");
+  if (!rows) rows = "<tr><td colspan='5' class='hint'>No findings.</td></tr>";
+  const ai = renderAI(data.ai_analysis);
+  const statusPill = '<span class="status-pill ' + esc(data.status) + '">' + esc(data.status) + "</span>";
+  const summaryLine = data.counts ? [
+    (counts.critical || 0) + " critical",
+    (counts.high || 0) + " high",
+    (counts.medium || 0) + " medium",
+    (counts.low || 0) + " low",
+    (counts.info || 0) + " info"
+  ].join(" | ") : "";
+
+  return "<h3>Report <span class='mono'>" + esc(scanId) + "</span> " + statusPill + "</h3>" +
+    "<p class='hint'>" + esc(summaryLine) + (summaryLine ? " | " : "") +
+    esc(data.final_url || data.url) + " | HTTP " + esc(data.page_status) +
+    " | " + esc(data.duration_ms) + " ms</p>" +
+    "<div class='table-wrap'><table><thead><tr><th>ID</th><th>Severity</th><th>Rule</th><th>Finding</th><th>Remediation</th></tr></thead><tbody>" +
+    rows + "</tbody></table></div>" + ai +
+    "<div class='report-actions'><a href='/api/report/" + esc(scanId) +
+    ".html' target='_blank' rel='noopener'>Full HTML report</a>" +
+    "<a href='/api/report/" + esc(scanId) +
+    ".json' target='_blank' rel='noopener'>JSON</a>" +
+    "<button class='secondary' onclick='regenAI(\"" + esc(scanId) +
+    "\")'>Re-generate AI analysis</button></div>";
+}
+
+function renderAI(ai) {
+  if (!ai || !ai.status || ai.status === "none") return '<p class="hint">No AI analysis.</p>';
+  if (ai.status === "fallback") {
+    return '<div class="card" style="border-color:var(--warn-border)"><h3>AI analysis -- unavailable (deterministic fallback)</h3><p class="hint">' +
+      esc(ai.provider_error || "") + "</p><p style='color:var(--silver)'>" + esc(ai.summary || "") +
+      "</p>" + aiStatements(ai.statements) + "</div>";
+  }
+  return '<div class="card"><h3>AI-generated contextual analysis</h3>' +
+    '<p class="hint">provider: ' + esc(ai.provider) + " | severities are deterministic, AI cannot change them</p><p style='color:var(--silver)'>" +
+    esc(ai.summary || "") + "</p>" + aiStatements(ai.statements) + "</div>";
+}
+
+function aiStatements(sts) {
+  if (!sts || !sts.length) return "";
+  return "<ol style='font-size:.9rem;padding-left:20px;margin:8px 0 0;color:var(--silver)'>" +
+    sts.map(function(s) {
+      return "<li style='margin-bottom:6px'>" + esc(s.text) +
+        " <span class='mono hint'>[" + esc((s.evidence_ids || []).join(", ")) + "]</span></li>";
+    }).join("") + "</ol>";
+}
+
+window.regenAI = async function(scanId) {
+  try {
+    await api("/api/ai/" + scanId, {method: "POST"});
+    const data = await api("/api/scan/" + scanId);
+    $("report").innerHTML = renderReport(scanId, data);
+  } catch (e) {
+    alert("AI regeneration failed: " + e.message);
+  }
+};
+
+async function loadHistory() {
+  const el = $("history-table");
+  try {
+    const data = await api("/api/scans?limit=50");
+    const rows = (data.scans || []).map(function(s) {
+      return "<tr><td class='mono'>" + esc(s.scan_id) + "</td><td class='mono'>" +
+        esc(s.url) + "</td><td><span class='status-pill " + esc(s.status) +
+        "'>" + esc(s.status) + "</span></td><td>" + esc(s.page_status) +
+        "</td><td>" + esc(s.duration_ms) + " ms</td><td><button class='secondary' onclick='openHist(\"" +
+        esc(s.scan_id) + "\")'>View</button></td></tr>";
+    }).join("");
+    el.innerHTML = rows
+      ? "<div class='table-wrap'><table><thead><tr><th>Scan</th><th>URL</th><th>Status</th><th>HTTP</th><th>Duration</th><th></th></tr></thead><tbody>" +
+        rows + "</tbody></table></div><p class='hint'>" + esc(data.total) + " scans total</p>"
+      : '<p class="hint">No scans yet.</p>';
+  } catch (e) {
+    el.innerHTML = '<p class="error">' + esc(e.message) + "</p>";
+  }
+}
+
+window.openHist = async function(scanId) {
+  try {
+    const data = await api("/api/scan/" + scanId);
+    const el = $("hist-report");
+    el.classList.remove("hidden");
+    updateKPIsFromReport(data);
+    el.innerHTML = renderReport(scanId, data);
+  } catch (e) {
+    alert(e.message);
+  }
+};
+
+$("issue-token").addEventListener("click", async function() {
+  const url = $("authz-url").value.trim();
+  const out = $("token-out");
+  out.innerHTML = "";
+  try {
+    const data = await api("/api/authorize/token", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({url: url})
+    });
+    out.innerHTML = "<p class='ok'>Token issued.</p><pre>TXT record:\n  " +
+      esc(data.dns_txt_record.name) + "  TXT  \"" + esc(data.dns_txt_record.value) +
+      "\"\n\nwell-known path:\n  " + esc(data.well_known_path) +
+      "\n  content: " + esc(data.well_known_content) + "</pre>";
+    $("verify-token").value = data.token;
+  } catch (e) {
+    out.innerHTML = '<p class="error">' + esc(e.message) + "</p>";
+  }
+});
+
+$("verify").addEventListener("click", async function() {
+  const url = $("authz-url").value.trim();
+  const token = $("verify-token").value.trim();
+  const method = $("verify-method").value;
+  const out = $("verify-out");
+  out.innerHTML = '<p class="hint">Verifying...</p>';
+  const endpoint = method === "dns" ? "/api/authorize/dns" : "/api/authorize/well-known";
+  try {
+    const data = await api(endpoint, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({url: url, token: token})
+    });
+    out.innerHTML = data.granted
+      ? '<p class="ok">Granted (' + esc(data.method) + ").</p>"
+      : '<p class="error">Not granted: ' + esc(data.reason) + "</p>";
+    loadAuthzList();
+  } catch (e) {
+    out.innerHTML = '<p class="error">' + esc(e.message) + "</p>";
+  }
+});
+
+$("attest").addEventListener("click", async function() {
+  const out = $("att-out");
+  out.innerHTML = "";
+  try {
+    const data = await api("/api/authorize/attest", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        url: $("att-url").value.trim(),
+        attestator_name: $("att-name").value.trim(),
+        attestator_email: $("att-email").value.trim(),
+        scope: $("att-scope").value.trim() || "single-scan",
+        reason: $("att-reason").value.trim()
+      })
+    });
+    out.innerHTML = data.granted
+      ? '<p class="ok">Attestation recorded. You may scan ' + esc($("att-url").value.trim()) + ".</p>"
+      : '<p class="error">' + esc(data.reason) + "</p>";
+    loadAuthzList();
+  } catch (e) {
+    out.innerHTML = '<p class="error">' + esc(e.message) + "</p>";
+  }
+});
+
+async function loadAuthzList() {
+  const el = $("authz-list");
+  try {
+    const data = await api("/api/authorizations");
+    const rows = (data.authorizations || []).map(function(a) {
+      return "<tr><td class='mono'>" + esc(a.host) + "</td><td>" + esc(a.method) +
+        "</td><td>" + esc(new Date(a.granted_at * 1000).toISOString()) + "</td></tr>";
+    }).join("");
+    el.innerHTML = rows
+      ? "<div class='table-wrap'><table><thead><tr><th>Host</th><th>Method</th><th>Granted</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+      : '<p class="hint">No authorizations stored yet.</p>';
+  } catch (e) {
+    el.innerHTML = '<p class="error">' + esc(e.message) + "</p>";
+  }
+}
+
+async function loadAudit() {
+  const el = $("audit-table");
+  try {
+    const data = await api("/api/audit?limit=100");
+    const rows = (data.audit || []).map(function(a) {
+      return "<tr><td class='mono'>" + esc(new Date(a.ts * 1000).toISOString()) +
+        "</td><td class='mono'>" + esc(a.event) + "</td><td class='mono'>" +
+        esc(JSON.stringify(a.detail)) + "</td></tr>";
+    }).join("");
+    el.innerHTML = rows
+      ? "<div class='table-wrap'><table><thead><tr><th>Time</th><th>Event</th><th>Detail</th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+      : '<p class="hint">No audit entries yet.</p>';
+  } catch (e) {
+    el.innerHTML = '<p class="error">' + esc(e.message) + "</p>";
+  }
+}
+
+(async function() {
+  try {
+    const h = await api("/api/health");
+    $("kpi-scans").textContent = String(h.scans != null ? h.scans : 0);
+    $("kpi-ai-state").textContent = h.ai && h.ai.enabled
+      ? (h.ai.available ? "AI provider ready" : "AI fallback active")
+      : "AI disabled";
+    $("health").innerHTML = "<p class='hint' style='margin-top:14px'>Server version " +
+      esc(h.version) + " | " + esc(h.scans) + " scans stored | AI " +
+      (h.ai.enabled ? "enabled (" + (h.ai.available ? "available" : "unavailable -- fallback") + ")" : "disabled") + "</p>";
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

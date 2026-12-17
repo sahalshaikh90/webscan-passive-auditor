@@ -1,0 +1,131 @@
+== webscan live verification 2026-12-16T15:20:22Z ==
+
+$ python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8017
+INFO:     Started server process [2123]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8017 (Press CTRL+C to quit)
+$ curl -s http://127.0.0.1:8017/api/health
+INFO:     127.0.0.1:51586 - "GET /api/health HTTP/1.1" 200 OK
+{"status":"ok","version":"1.0.0","scans":0,"ai":{"enabled":true,"available":true}}
+$ curl -s -X POST .../api/scan -d '{"url":"https://example.com/"}' (no authorization)
+INFO:     127.0.0.1:51598 - "POST /api/scan HTTP/1.1" 403 Forbidden
+HTTP 403
+{
+    "error": "http_error",
+    "status": 403,
+    "detail": {
+        "error": "authorization_required",
+        "message": "Verify ownership (DNS TXT / well-known) or post an attestation before scanning.",
+        "endpoints": [
+            "/api/authorize/token",
+
+$ curl -s -X POST .../api/scan -d '{"url":"http://169.254.169.254/latest/meta-data/"}'
+INFO:     127.0.0.1:51604 - "POST /api/scan HTTP/1.1" 400 Bad Request
+{"error":"http_error","status":400,"detail":"URL rejected by policy: target IP is blocked: link-local address"}
+HTTP 400
+
+$ curl -s -X POST .../api/scan -d '{"url":"http://2130706433/"}' (decimal-encoded loopback)
+INFO:     127.0.0.1:51620 - "POST /api/scan HTTP/1.1" 400 Bad Request
+{"error":"http_error","status":400,"detail":"URL rejected by policy: target IP is blocked: loopback address"}
+HTTP 400
+
+$ curl -s -X POST .../api/authorize/attest (operator attestation)
+INFO:     127.0.0.1:51626 - "POST /api/authorize/attest HTTP/1.1" 200 OK
+{
+    "granted": true,
+    "method": "attestation",
+    "reason": "explicit authorization attestation recorded",
+    "detail": {
+        "attestator": "Live Verification",
+        "email": "verify@example.com",
+        "scope": "single-scan",
+
+$ curl -s -X POST .../api/scan -d '{"url":"https://example.com/","ai_analysis":true}'
+{"ts": 1797434426.4067743, "level": "info", "event": "scan.submitted", "scan_id": "scn-1797434426406-e76fb2c1", "url": "https://example.com/"}
+INFO:     127.0.0.1:51630 - "POST /api/scan HTTP/1.1" 200 OK
+scn-1797434426406-e76fb2c1
+scan_id=scn-1797434426406-e76fb2c1
+INFO:     127.0.0.1:51638 - "GET /api/scan/scn-1797434426406-e76fb2c1 HTTP/1.1" 200 OK
+{"ts": 1797434426.666862, "level": "info", "event": "scan.completed", "scan_id": "scn-1797434426406-e76fb2c1", "status": "completed", "findings": 8}
+INFO:     127.0.0.1:51650 - "GET /api/scan/scn-1797434426406-e76fb2c1 HTTP/1.1" 200 OK
+{"ts": 1797434430.4525993, "level": "info", "event": "llm.stored", "scan_id": "scn-1797434426406-e76fb2c1", "provider": "zai_cli"}
+{"ts": 1797434430.4526918, "level": "info", "event": "scan.ai_done", "scan_id": "scn-1797434426406-e76fb2c1", "ai_status": "ok"}
+INFO:     127.0.0.1:51660 - "GET /api/scan/scn-1797434426406-e76fb2c1 HTTP/1.1" 200 OK
+final scan status: completed (after ~6s)
+
+$ curl -s .../api/scan/scn-1797434426406-e76fb2c1 (report summary)
+INFO:     127.0.0.1:51672 - "GET /api/scan/scn-1797434426406-e76fb2c1 HTTP/1.1" 200 OK
+status: completed
+final_url: https://example.com/
+page_status: 200
+counts: {'info': 3, 'low': 2, 'medium': 3, 'high': 0, 'critical': 0}
+pinned_ips: ['172.66.147.243']
+findings:
+  FND-0001 medium   HDR-001 Missing Content-Security-Policy
+  FND-0002 medium   HDR-002 Missing Strict-Transport-Security
+  FND-0003 low      HDR-003 Missing X-Content-Type-Options
+  FND-0004 low      HDR-004 Missing X-Frame-Options
+  FND-0005 medium   TLS-002 Certificate expires within 90 days
+  FND-0006 info     ROB-001 robots.txt missing
+  FND-0007 info     SEC-001 security.txt missing
+  FND-0008 info     HDR-000 Security header inventory
+ai status: ok | provider: zai_cli
+ai summary: The passive security scan identified 8 findings across example.com. Multiple security headers are missing, including Content-Security-Policy, Strict-Transport-Security, X-Content-Type-Options, and X-Frame-Options. Additi
+  ai stmt: The website is missing a Content-Security-Policy header, which could help mitigate certain types of  | evidence: ['EV-0001']
+  ai stmt: Strict-Transport-Security header is not implemented, leaving the site vulnerable to protocol downgra | evidence: ['EV-0002']
+  ai stmt: Missing X-Content-Type-Options header may allow browsers to perform MIME-type sniffing. | evidence: ['EV-0003']
+
+$ curl -s .../api/report/scn-1797434426406-e76fb2c1.html -o example_scan_report.html
+INFO:     127.0.0.1:51678 - "GET /api/report/scn-1797434426406-e76fb2c1.html HTTP/1.1" 200 OK
+saved 11265 bytes of HTML report
+
+$ fixture-mode scan (offline, loopback only, AI fallback)
+{"ts": 1797434430.5648735, "level": "info", "event": "scan.submitted", "scan_id": "scn-1797434430564-9cad73dc", "url": "http://127.0.0.1:60445/"}
+INFO:     127.0.0.1:51692 - "POST /api/scan HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51696 - "GET /api/scan/scn-1797434430564-9cad73dc HTTP/1.1" 200 OK
+{"ts": 1797434430.5689838, "level": "info", "event": "scan.completed", "scan_id": "scn-1797434430564-9cad73dc", "status": "completed", "findings": 15}
+INFO:     127.0.0.1:38658 - "GET /api/scan/scn-1797434430564-9cad73dc HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38660 - "GET /api/scan/scn-1797434430564-9cad73dc HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38674 - "GET /api/scan/scn-1797434430564-9cad73dc HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38680 - "GET /api/scan/scn-1797434430564-9cad73dc HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38682 - "GET /api/scan/scn-1797434430564-9cad73dc HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38696 - "GET /api/scan/scn-1797434430564-9cad73dc HTTP/1.1" 200 OK
+{"ts": 1797434436.7178717, "level": "info", "event": "llm.stored", "scan_id": "scn-1797434430564-9cad73dc", "provider": "zai_cli"}
+{"ts": 1797434436.717972, "level": "info", "event": "scan.ai_done", "scan_id": "scn-1797434430564-9cad73dc", "ai_status": "ok"}
+INFO:     127.0.0.1:38706 - "GET /api/scan/scn-1797434430564-9cad73dc HTTP/1.1" 200 OK
+fixture scan status: completed
+fixture findings: 15
+  FND-0001 medium   CSP-001 CSP contains unsafe-inline
+  FND-0002 medium   CSP-002 CSP contains unsafe-eval
+  FND-0003 low      CSP-003 CSP with wildcard source (*)
+  FND-0004 low      HDR-004 Missing X-Frame-Options
+  FND-0005 medium   CKE-002 Cookie without HttpOnly flag
+  FND-0006 medium   CKE-003 Cookie without SameSite
+fixture ai status: ok | provider: zai_cli
+fixture ai summary: The passive security scan identified 15 findings across multiple categories. Notable issues include a permissive CORS policy with wildcard and credentials (high), multiple CSP vuln
+
+$ curl -s .../api/audit?limit=12 (event names)
+INFO:     127.0.0.1:38722 - "GET /api/audit?limit=12 HTTP/1.1" 200 OK
+  llm.analysis_stored
+  llm.analysis_started
+  scan.fixture_mode
+  report.generated
+  llm.analysis_stored
+  llm.analysis_started
+  scan.authorized_start
+  authorization.granted
+
+$ curl -s http://127.0.0.1:8017/ | head -c 120
+INFO:     127.0.0.1:38728 - "GET / HTTP/1.1" 200 OK
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initia
+
+INFO:     Shutting down
+== verification complete ==
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2123]

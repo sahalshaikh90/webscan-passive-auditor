@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>webscan report — scn-1797434426406-e76fb2c1</title>
+<style>
+:root { color-scheme: light; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+       margin: 0; background: #f4f6f8; color: #1c2833; }
+.wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.meta { color: #5d6d7e; font-size: .9rem; margin-bottom: 16px; }
+.card { background: #fff; border: 1px solid #d5dbdb; border-radius: 8px;
+        padding: 16px; margin-bottom: 16px; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+th, td { border: 1px solid #d5dbdb; padding: 6px 8px; text-align: left;
+         vertical-align: top; }
+th { background: #eaecee; }
+tr:nth-child(even) td { background: #fbfbfb; }
+.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: .78rem; }
+.ev { max-width: 240px; overflow-wrap: anywhere; }
+.sev { color: #fff; padding: 2px 8px; border-radius: 10px;
+       font-size: .72rem; text-transform: uppercase; }
+.cat { color: #5d6d7e; font-size: .78rem; }
+.cwe { color: #7b7d7d; font-size: .75rem; }
+.empty { text-align: center; color: #7b7d7d; }
+.ai h3 { color: #6c3483; }
+.ai.ok { border-color: #a569bd; }
+.ai.fallback { border-color: #b7950b; background: #fffdf0; }
+.ai-note { font-size: .8rem; color: #7b7d7d; }
+.cite { color: #7d3c98; font-size: .75rem;
+        font-family: ui-monospace, monospace; }
+ol.ai-statements { padding-left: 18px; font-size: .9rem; }
+ol.ai-statements li { margin-bottom: 6px; }
+.kv td:first-child { width: 180px; color: #5d6d7e; }
+@media (max-width: 640px) {
+  .wrap { padding: 12px 8px; }
+  td, th { padding: 4px 6px; }
+}
+</style></head><body><div class="wrap">
+<h1>webscan — passive scan report</h1>
+<p class="meta">Scan <span class="mono">scn-1797434426406-e76fb2c1</span> ·
+generated 2026-12-16 15:20:26Z · target
+<a href="https://example.com/" rel="noopener noreferrer nofollow">https://example.com/</a></p>
+
+<div class="card">
+<h3>Observed facts</h3>
+<table class="kv">
+<tr><td>Requested URL</td><td class="mono">https://example.com/</td></tr>
+<tr><td>Final URL (after validated redirects)</td>
+    <td class="mono">https://example.com/</td></tr>
+<tr><td>Scan status</td><td>completed</td></tr>
+<tr><td>Page status code</td><td>200</td></tr>
+<tr><td>Duration</td><td>257 ms</td></tr>
+<tr><td>Pinned IPs</td><td class="mono">172.66.147.243</td></tr>
+<tr><td>Requests made</td><td class="mono">3</td></tr>
+</table>
+<p class="meta">Request log (observed):</p>
+<table><tr><th>URL</th><th>Status</th><th>Pinned IP</th><th>ms</th></tr>
+<tr><td class='mono'>https://example.com/</td><td>200</td><td class='mono'>172.66.147.243</td><td>88</td></tr><tr><td class='mono'>https://example.com/robots.txt</td><td>404</td><td class='mono'>172.66.147.243</td><td>83</td></tr><tr><td class='mono'>https://example.com/.well-known/security.txt</td><td>404</td><td class='mono'>172.66.147.243</td><td>80</td></tr></table>
+</div>
+
+<div class="card">
+<h3>Deterministic findings (0 critical / 0 high / 3 medium / 2 low / 3 info)</h3>
+<table>
+<tr><th>ID</th><th>Severity</th><th>Rule</th><th>Finding</th>
+    <th>Remediation</th></tr>
+<tr><td class='mono'>FND-0001</td><td><span class='sev' style='background:#d68910'>medium</span></td><td class='mono'>HDR-001</td><td><b>Missing Content-Security-Policy</b><br><span class='cat'>security-headers</span><br>Missing Content-Security-Policy<br><span class='cwe'>CWE-693</span><details><summary>Evidence (1)</summary><table class='ev'><tr><th>ID</th><th>Source</th><th>Kind</th><th>Name</th><th>Value (escaped)</th><th>Status</th></tr><tr><td class='mono'>EV-0001</td><td>header</td><td>missing-header</td><td class='mono'>content-security-policy</td><td class='mono ev'></td><td>200</td></tr></table></details></td><td>Deploy a Content-Security-Policy header on all HTML responses (e.g. `default-src &#x27;self&#x27;`) and validate it in a staging pass.</td></tr><tr><td class='mono'>FND-0002</td><td><span class='sev' style='background:#d68910'>medium</span></td><td class='mono'>HDR-002</td><td><b>Missing Strict-Transport-Security</b><br><span class='cat'>security-headers</span><br>Missing Strict-Transport-Security<br><span class='cwe'>CWE-319</span><details><summary>Evidence (1)</summary><table class='ev'><tr><th>ID</th><th>Source</th><th>Kind</th><th>Name</th><th>Value (escaped)</th><th>Status</th></tr><tr><td class='mono'>EV-0002</td><td>header</td><td>missing-header</td><td class='mono'>strict-transport-security</td><td class='mono ev'></td><td>200</td></tr></table></details></td><td>Add `Strict-Transport-Security: max-age=63072000; includeSubDomains` once TLS is force-enabled.</td></tr><tr><td class='mono'>FND-0003</td><td><span class='sev' style='background:#2471a3'>low</span></td><td class='mono'>HDR-003</td><td><b>Missing X-Content-Type-Options</b><br><span class='cat'>security-headers</span><br>Missing X-Content-Type-Options<br><span class='cwe'>CWE-430</span><details><summary>Evidence (1)</summary><table class='ev'><tr><th>ID</th><th>Source</th><th>Kind</th><th>Name</th><th>Value (escaped)</th><th>Status</th></tr><tr><td class='mono'>EV-0003</td><td>header</td><td>missing-header</td><td class='mono'>x-content-type-options</td><td class='mono ev'></td><td>200</td></tr></table></details></td><td>Add `X-Content-Type-Options: nosniff` to all responses.</td></tr><tr><td class='mono'>FND-0004</td><td><span class='sev' style='background:#2471a3'>low</span></td><td class='mono'>HDR-004</td><td><b>Missing X-Frame-Options</b><br><span class='cat'>security-headers</span><br>Missing X-Frame-Options<br><span class='cwe'>CWE-1021</span><details><summary>Evidence (1)</summary><table class='ev'><tr><th>ID</th><th>Source</th><th>Kind</th><th>Name</th><th>Value (escaped)</th><th>Status</th></tr><tr><td class='mono'>EV-0004</td><td>header</td><td>missing-header</td><td class='mono'>x-frame-options</td><td class='mono ev'></td><td>200</td></tr></table></details></td><td>Add `X-Frame-Options: DENY` or use CSP frame-ancestors.</td></tr><tr><td class='mono'>FND-0005</td><td><span class='sev' style='background:#d68910'>medium</span></td><td class='mono'>TLS-002</td><td><b>Certificate expires within 90 days</b><br><span class='cat'>tls</span><br>Certificate expires within 90 days. 68 days to expiry.<br><span class='cwe'>CWE-324</span><details><summary>Evidence (1)</summary><table class='ev'><tr><th>ID</th><th>Source</th><th>Kind</th><th>Name</th><th>Value (escaped)</th><th>Status</th></tr><tr><td class='mono'>EV-0005</td><td>tls</td><td>cert-expiry</td><td class='mono'>notAfter</td><td class='mono ev'>2027-02-22T23:53:08+00:00</td><td>—</td></tr></table></details></td><td>Schedule a renewal before the certificate expires.</td></tr><tr><td class='mono'>FND-0006</td><td><span class='sev' style='background:#5d6d7e'>info</span></td><td class='mono'>ROB-001</td><td><b>robots.txt missing</b><br><span class='cat'>robots</span><br>robots.txt missing<br><span class='cwe'>CWE-200</span><details><summary>Evidence (1)</summary><table class='ev'><tr><th>ID</th><th>Source</th><th>Kind</th><th>Name</th><th>Value (escaped)</th><th>Status</th></tr><tr><td class='mono'>EV-0006</td><td>robots.txt</td><td>missing</td><td class='mono'>robots.txt</td><td class='mono ev'></td><td>404</td></tr></table></details></td><td>Publish a robots.txt to control crawler behaviour; ensure no private paths are listed (they leak to attackers).</td></tr><tr><td class='mono'>FND-0007</td><td><span class='sev' style='background:#5d6d7e'>info</span></td><td class='mono'>SEC-001</td><td><b>security.txt missing</b><br><span class='cat'>securitytxt</span><br>security.txt missing<br><span class='cwe'>CWE-200</span><details><summary>Evidence (1)</summary><table class='ev'><tr><th>ID</th><th>Source</th><th>Kind</th><th>Name</th><th>Value (escaped)</th><th>Status</th></tr><tr><td class='mono'>EV-0007</td><td>security.txt</td><td>missing</td><td class='mono'>security.txt</td><td class='mono ev'></td><td>404</td></tr></table></details></td><td>Publish /.well-known/security.txt with a contact method per RFC 8615 / RFC 9116.</td></tr><tr><td class='mono'>FND-0008</td><td><span class='sev' style='background:#5d6d7e'>info</span></td><td class='mono'>HDR-000</td><td><b>Security header inventory</b><br><span class='cat'>security-headers</span><br>Security header inventory. Observed: none. Informational inventory for report completeness.<br><span class='cwe'></span><details><summary>Evidence (1)</summary><table class='ev'><tr><th>ID</th><th>Source</th><th>Kind</th><th>Name</th><th>Value (escaped)</th><th>Status</th></tr><tr><td class='mono'>EV-0008</td><td>header</td><td>inventory</td><td class='mono'>security-headers</td><td class='mono ev'>none observed</td><td>200</td></tr></table></details></td><td>See individual header findings for remediation guidance.</td></tr>
+</table>
+</div>
+
+<div class="card">
+<h3>Provenance</h3>
+<p class="meta">Sections above are machine-generated from observed
+responses. Severities come from a fixed rule registry and are never
+influenced by AI. Evidence values are HTML-escaped excerpts of scanned
+content, capped in length.</p>
+</div>
+
+<div class='ai ok'><h3>AI-generated contextual analysis</h3><p class='ai-note'>Generated by provider <b>zai_cli</b>. Statements cite verified evidence IDs; severities remain deterministic.</p><p>The passive security scan identified 8 findings across example.com. Multiple security headers are missing, including Content-Security-Policy, Strict-Transport-Security, X-Content-Type-Options, and X-Frame-Options. Additionally, the TLS certificate expires within 90 days. Informational findings indicate missing robots.txt and security.txt files. These findings suggest opportunities to enhance the website&#x27;s security posture.</p><ol class='ai-statements'><li>The website is missing a Content-Security-Policy header, which could help mitigate certain types of attacks. <span class='cite'>[evidence: EV-0001]</span></li><li>Strict-Transport-Security header is not implemented, leaving the site vulnerable to protocol downgrade attacks. <span class='cite'>[evidence: EV-0002]</span></li><li>Missing X-Content-Type-Options header may allow browsers to perform MIME-type sniffing. <span class='cite'>[evidence: EV-0003]</span></li><li>The absence of X-Frame-Options header could enable clickjacking attacks. <span class='cite'>[evidence: EV-0004]</span></li><li>The TLS certificate will expire in 68 days and requires renewal. <span class='cite'>[evidence: EV-0005]</span></li><li>robots.txt file is not present on the website. <span class='cite'>[evidence: EV-0006]</span></li><li>security.txt file is missing from the website. <span class='cite'>[evidence: EV-0007]</span></li><li>No security headers were detected on the website. <span class='cite'>[evidence: EV-0008]</span></li></ol></div>
+
+<div class="card">
+<h3>Audit</h3>
+<p class="meta">This report was generated by webscan v1.0.0. Audit
+history is persisted in SQLite (see <span class="mono">/api/audit</span>).</p>
+</div>
+</div></body></html>
